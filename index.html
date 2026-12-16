@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>天良文庫 ご案内エディタ</title>
+<meta name="claude:search" content="A phone-friendly layout editor for a monthly two-up event flyer. Tap a text block, colour panel or picture on the flyer to recolour it with a colour picker, rewrite its lines, drag, resize or rotate it, hide it, or swap or add a picture from the month's folder, an upload or images Claude found. It makes a printable A4 PDF right in the page and keeps changes for Claude to apply to the original design file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f3,#211b1b);--card:light-dark(#fff,#2d2525);--ink:light-dark(#2b2220,#f3ebe7);--mut:light-dark(#7c6d68,#b9aaa4);--line:light-dark(#ecd9d6,#4a3c3b);--pink:#d98f96;--acc:#c94f3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+header{background:var(--pink);color:#fff;padding:12px 16px 10px}
+header h1{margin:0;font-size:22px;line-height:1.2}
+header p{margin:4px 0 0;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:900}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button,.btn{min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px;justify-content:center}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:4px 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;padding:12px;max-width:1240px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:8px}.stagewrap{position:sticky;top:var(--barh,61px);z-index:800;background:var(--bg);padding:4px 0 6px}
+  header{padding:8px 12px}header h1{font-size:18px}header p{display:none}
+  .bar{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}
+  .bar>*{flex:0 0 auto}.bar button,.bar select{min-height:40px;padding:4px 10px;font-size:15px}.bar #makePdf{order:-1}
+  #note{font-size:12px;margin:4px 0 0}}
+#dlgPdf .big{display:flex;width:100%;min-height:52px;font-size:17px;margin:6px 0}
+#dlgPdf ol{margin:6px 0 0;padding-left:1.3em;font-size:14px}
+#stage{position:relative;width:100%;aspect-ratio:595.28/420.94;background:#fff center top/100% auto no-repeat;overflow:hidden;border-radius:6px;box-shadow:0 2px 14px rgba(80,40,40,.18);user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#stage.final .el{display:none}
+.el{position:absolute;width:0;height:0}
+.p{position:absolute;cursor:pointer}
+.p img{position:absolute;max-width:none;pointer-events:none}
+.clip{overflow:hidden}
+.el.bg,.el.bg .p{pointer-events:none}.el.bg.sel{outline:none}
+.mask{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.tx{white-space:pre;line-height:1.42;font-weight:500}
+.tx div{min-height:1em}
+.ghost{opacity:.18}
+.el.sel .p{outline:2px dashed var(--acc);outline-offset:1px;touch-action:none;cursor:move}
+.el.chg:not(.sel) .p{outline:1.5px dotted #4a90c2}
+.side{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{font-size:17px;margin:0 0 8px;line-height:1.35}
+.hint{color:var(--mut);font-size:13px;margin:4px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
+input[type=text],input[type=month]{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);width:100%;min-height:44px}
+input.hex{width:120px}
+input[type=range]{flex:1;accent-color:var(--acc);min-height:44px}
+.sw{width:34px;height:34px;min-height:0;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);padding:0}
+.pad{display:grid;grid-template-columns:repeat(3,48px);gap:6px}
+.pad button{padding:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-height:320px;overflow:auto;margin-top:8px}
+.lib button{padding:4px;flex-direction:column;min-height:0;font-size:11px;line-height:1.2;overflow:hidden;align-items:stretch}
+.lib img{width:100%;height:66px;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px}
+.list{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
+.list button{justify-content:flex-start;font-size:14px;min-height:40px;text-align:left}
+.tag{font-size:11px;border-radius:6px;padding:1px 6px;background:var(--line);color:var(--ink);flex:none}
+.tag.warn{background:#f6d58a;color:#4a3600}
+#msg,#pmsg{font-size:14px;color:var(--mut);min-height:1.4em;margin:6px 0 0}
+.links{display:flex;flex-direction:column;gap:6px}
+.links a{color:var(--acc);font-weight:700}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.file{position:relative;overflow:hidden}
+.keys{border-collapse:collapse;width:100%;font-size:14px}.keys th{text-align:left;white-space:nowrap;padding:5px 12px 5px 0;font-weight:700}.keys td{padding:5px 0}.keys tr{border-bottom:1px solid var(--line)}
+@media(hover:none){#keys{display:none}}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>天良文庫 ご案内エディタ</h1>
+  <p>上段をタップして、色・文字・画像を調整できます。下段にも同じものが入り、A4の印刷用PDFを作れます。</p>
+</header>
+<div class="bar">
+  <select id="month" aria-label="月"></select>
+  <button id="newMonth">＋ 新しい月</button>
+  <div class="seg" role="group" aria-label="表示"><button id="vEdit" class="on">編集</button><button id="vFinal">元の見た目</button></div>
+  <button id="undo" aria-label="ひとつ戻す" title="戻す（⌘Z / Ctrl+Z）">↶ 戻す</button>
+  <button id="redo" aria-label="やり直す" title="やり直す（⌘⇧Z / Ctrl+Y）">↷</button>
+  <button id="keys" aria-label="ショートカット一覧" title="ショートカット一覧（?）">⌨</button>
+  <button id="addImg">＋ 画像</button>
+  <button id="makePdf" class="pri">PDFを作る</button>
+</div>
+<main>
+  <section class="stagewrap">
+    <div id="stage" aria-label="チラシ上段"></div>
+    <p class="hint" id="note"></p>
+  </section>
+  <aside class="side">
+    <div class="panel" id="edit"></div>
+    <div class="panel">
+      <h2>PDF</h2>
+      <div class="links" id="pdfLinks"></div>
+      <div id="pmsg" role="status"></div>
+    </div>
+    <div class="panel">
+      <h2>保存</h2>
+      <p class="hint">変更は自動で保存されます。できたら上の「PDFを作る」→「PDFを開く」→ 共有 → プリント で印刷できます。</p>
+      <p class="hint">Claude には、表紙探し（「12月の絵本の1冊目を〇〇の表紙に替えて」）や、元の書体でのPDF作り（「ご案内のPDFを作って」）を頼めます。</p>
+      <div class="row"><button id="resetAll">全部元に戻す</button><button id="askClaude">Claude に仕上げを頼む</button></div>
+      <div class="row" id="bkRow" hidden><button id="bkOut">編集をファイルに書き出す</button><span class="btn file">書き出したファイルを読み込む<input type="file" accept="application/json,.json" id="bkIn"></span></div>
+      <p class="hint" id="bkHint" hidden>編集はこのブラウザに保存されます。別の端末やブラウザには移りません。念のため、仕上がったら「書き出す」でファイルに残しておくと安心です。</p>
+      <div id="msg" role="status"></div>
+      <div class="list" id="changes"></div>
+    </div>
+    <div class="panel">
+      <h2>要素の一覧</h2>
+      <div class="list" id="els"></div>
+    </div>
+  </aside>
+</main>
+<dialog id="dlgPdf">
+  <form method="dialog">
+    <h2>PDFができました</h2>
+    <div id="pdfAct"></div>
+    <ol id="pdfSteps">
+      <li>「PDFを開く」を押す</li>
+      <li>開いた画面の共有ボタン（iPhone は □に↑、Android は ︙ メニュー）を押す</li>
+      <li>「プリント」を選んで、プリンターに送る</li>
+    </ol>
+    <p class="hint">A4 1枚に上下2枚分が入っています。プリントの画面では用紙をA4、両面はオフにしてください。</p>
+    <div class="row"><button>閉じる</button></div>
+  </form>
+</dialog>
+<dialog id="dlgKeys">
+  <form method="dialog">
+    <h2>ショートカット</h2>
+    <p class="hint">Mac は ⌘、Windows は Ctrl。文字の入力欄では ⌘Z はその欄の取り消しになります。</p>
+    <table class="keys">
+      <tr><th>⌘Z</th><td>戻す</td></tr>
+      <tr><th>⌘⇧Z / Ctrl+Y</th><td>やり直す</td></tr>
+      <tr><th>↑ ↓ ← →</th><td>選んだ要素を動かす（今の移動幅）</td></tr>
+      <tr><th>⇧ + 矢印</th><td>10pt ずつ動かす</td></tr>
+      <tr><th>⌥ / Alt + 矢印</th><td>0.5pt ずつ動かす</td></tr>
+      <tr><th>+ / −</th><td>5% 大きく / 小さく（⇧− で 1%）</td></tr>
+      <tr><th>R / ⇧R</th><td>5° 回す（⌥ で 1°）</td></tr>
+      <tr><th>Delete</th><td>非表示にする / 戻す（追加画像は消す）</td></tr>
+      <tr><th>[ / ]</th><td>前 / 次の要素を選ぶ</td></tr>
+      <tr><th>Esc</th><td>選ぶのをやめる</td></tr>
+      <tr><th>V</th><td>編集 / 元の見た目 の切り替え</td></tr>
+      <tr><th>⌘P</th><td>PDFを作る</td></tr>
+      <tr><th>⌘S</th><td>今すぐ保存</td></tr>
+      <tr><th>?</th><td>この一覧</td></tr>
+    </table>
+    <div class="row"><button class="pri">閉じる</button></div>
+  </form>
+</dialog>
+<dialog id="dlgMonth">
+  <form method="dialog" id="fMonth">
+    <h2>新しい月を作る</h2>
+    <p class="hint">いま開いている月をそのまま写して作ります。日付や絵本を書き換えてください。</p>
+    <label>月 <input type="month" id="nmKey" required></label>
+    <div class="row"><button value="cancel" formnovalidate>やめる</button><button class="pri" id="nmOk" value="ok">作る</button></div>
+  </form>
+</dialog>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KIND = {text:'文字', box:'色の箱', image:'画像', background:'背景の本', add:'追加画像'};
+const FONT = '"Tsukushi B Round Gothic","筑紫B丸ゴシック","TsukuBRdGothic-Regular","Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
+// 元の書体（筑紫B丸ゴシック）がこの端末にあるか
+const realFont = (() => { const c = document.createElement('canvas').getContext('2d'), t = '天良文庫のクリスマス会あいうえおWg';
+  c.font = '20px monospace'; const a = c.measureText(t).width; c.font = '20px "Tsukushi B Round Gothic",monospace'; return c.measureText(t).width != a; })();
+const LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const PT = 300 / 72; // PDF 用 300dpi
+let months = [], M = null, data = null, hist = [], redo = [], lastPush = {key: null, t: 0}, sel = null, k = 1, step = 2, libTab = 'folder', addMode = false;
+let db = null, assets = null, downloads = null, saveTimer = null, lastRev = null, unsub = null, finalView = false, pdfBlob = null;
+const stage = $('#stage');
+const meas = document.createElement('canvas').getContext('2d');
+
+// ---------- 月データ ----------
+const blank = m => ({key: m.key, label: m.label, layer: m.layer, assets: m.assets || m.key, changes: {}, adds: [], found: [], uploads: [], status: 'editing', pdf: null});
+const filePdf = () => (months.find(m => m.key == M.key) || {}).pdf;
+async function loadMonth(key) {
+  sel = null; hist = []; redo = []; pdfBlob = null;
+  const meta = months.find(m => m.key == key);
+  M = blank(meta);
+  try { const d = JSON.parse(localStorage.getItem('bunko-m-' + key) || 'null'); if (d) M = {...M, ...d}; } catch (e) {}
+  if (db) {
+    try { const s = await db.doc('months/' + key).get(); if (s.exists) M = {...blank(meta), ...JSON.parse(JSON.stringify(s.data()))}; lastRev = M.rev; } catch (e) {}
+    if (unsub) try { unsub(); } catch (e) {}
+    try { unsub = db.doc('months/' + key).onSnapshot(s => { if (!s.exists) return; const d = s.data(); if (d.rev && d.rev != lastRev && d.key == M.key && !saveTimer) { lastRev = d.rev; M = {...blank(meta), ...JSON.parse(JSON.stringify(d))}; $('#msg').textContent = 'Claude か別の端末の変更を読み込みました。'; draw(); } }); } catch (e) {}
+  }
+  if (LOCAL) try { const r = await fetch('/_state/' + key + '.json', {cache: 'no-store'}); if (r.ok) M = {...blank(meta), ...(await r.json())}; } catch (e) {}
+  if (!db && !LOCAL) { // ブラウザだけで使うとき
+    let seed = null; try { const r = await fetch(M.assets + '/state.json', {cache: 'no-store'}); if (r.ok) seed = await r.json(); } catch (e) {}
+    if (seed) {
+      if (!localStorage.getItem('bunko-m-' + key)) M = {...blank(meta), ...seed, key, label: meta.label, assets: M.assets};
+      M.found = M.found || []; (seed.found || []).forEach(x => { if (!M.found.some(y => y.src == x.src)) M.found.push(x); });
+      M.seedRev = seed.rev;
+    }
+  }
+  data = await (await fetch(M.assets + '/data.json')).json();
+  ['changes', 'adds', 'found', 'uploads'].forEach(f => M[f] = M[f] || (f == 'changes' ? {} : []));
+  tint.ref = null; await bgDefault();
+  view(false); draw();
+}
+function persist() {
+  try { localStorage.setItem('bunko-m-' + M.key, JSON.stringify(M)); } catch (e) { $('#msg').textContent = '保存できませんでした（端末の保存場所がいっぱいです。アップロードした画像を減らしてください）。'; return; }
+  if (!db) { $('#msg').textContent = 'この端末（このブラウザ）に保存しました。'; return; }
+  clearTimeout(saveTimer);
+  $('#msg').textContent = '保存中…';
+  saveTimer = setTimeout(async () => {
+    M.rev = Math.random().toString(36).slice(2); lastRev = M.rev; M.savedAt = new Date().toLocaleString('ja-JP');
+    try { await db.doc('months/' + M.key).set(JSON.parse(JSON.stringify(M))); $('#msg').textContent = '保存しました（' + M.savedAt + '）'; }
+    catch (e) { $('#msg').textContent = '保存できませんでした：' + (e.message || e.code || e); }
+    saveTimer = null;
+  }, 900);
+}
+
+// ---------- 形の計算（pt・上段の左上が原点） ----------
+const C = id => M.changes[id] || (M.changes[id] = {});
+function clean() {
+  for (const id in M.changes) { const c = M.changes[id];
+    for (const f in c) if (c[f] == null || ((f == 'dx' || f == 'dy' || f == 'rot') && !c[f]) || (f == 'scale' && c[f] == 1) || (f == 'hidden' && !c[f])) delete c[f];
+    if (c.paras && c.paras.every(p => p == null)) delete c.paras;
+    if (!c.src) { delete c.ratio; delete c.asset; delete c.file; delete c.name; }
+    if (!Object.keys(c).length) delete M.changes[id]; }
+}
+const items = () => [
+  ...data.elements.filter(e => KIND[e.kind] && e.sprite).sort((a, b) => b.z - a.z).map(e => ({e, c: M.changes[e.id] || {}, id: e.id})),
+  ...M.adds.map(a => ({a, c: a, id: a.id}))];
+function fitText(lines, w) { let mx = 1; lines.forEach(l => { meas.font = `${l.bold ? 700 : 500} ${l.size}px ${FONT}`; mx = Math.max(mx, meas.measureText(l.t).width); }); return Math.min(1, w / mx); }
+function geo(it) { // 中心点と、中心からの部品
+  const c = it.c;
+  if (it.a) { const a = it.a, w = a.w, h = w / (a.ratio || 1);
+    return {cx: a.cx, cy: a.cy, parts: [{img: a.src, x: -w / 2, y: -h / 2, w, h, rot: 0}]}; }
+  const e = it.e, s = e.sprite, cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+  if (e.kind == 'image' && c.src) {
+    const im = e.img || {cx: e.x + e.w / 2, cy: e.y + e.h / 2, w: e.w, h: e.h, rot: 0};
+    const w = im.w, h = w / (c.ratio || im.w / im.h);
+    return {cx, cy, parts: [{img: c.src, x: im.cx - cx - w / 2, y: im.cy - cy - h / 2, w, h, rot: -im.rot, clip: e.clipped ? {x: e.x - cx, y: e.y - cy, w: e.w, h: e.h} : null}]};
+  }
+  if (e.kind == 'text' && c.paras) {
+    const lines = e.paras.map((p, i) => ({t: c.paras[i] != null ? c.paras[i] : p.t, size: p.size || 11, bold: /Bold|W[6-9]/.test(p.font), color: c.color || p.color || e.color || '#231815'}));
+    const f = fitText(lines, e.w);
+    return {cx, cy, parts: [{text: lines.map(l => ({...l, size: l.size * f})), x: e.x - cx, y: e.y - cy, w: e.w}]};
+  }
+  const recolor = c.color && (e.kind == 'box' || e.kind == 'text') ? c.color : null;
+  if (e.kind == 'background') { const src = M.assets + '/' + s.src;
+    return {cx, cy, parts: [{img: (c.color && bgURL(src, c.color)) || src, x: -s.w / 2, y: -s.h / 2, w: s.w, h: s.h, rot: 0, tint: c.color || null, src}]}; }
+  return {cx, cy, parts: [{img: M.assets + '/' + s.src, x: -s.w / 2, y: -s.h / 2, w: s.w, h: s.h, rot: 0, mask: recolor}]};
+}
+
+// ---------- 背景の本の色替え ----------
+// 元の線の色（ref）を選んだ色に置きかえる。白は白のまま、透明度もそのまま。
+const tint = {ref: null, img: {}, url: {}, busy: {}};
+async function bgImage(src) { if (!tint.img[src]) tint.img[src] = loadImg(src); return tint.img[src]; }
+function bgRef(im) { // 線のいちばん濃いあたりの色を、元の色とみなす
+  const c = document.createElement('canvas'), W = 400, H = Math.round(400 * im.naturalHeight / im.naturalWidth); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, px = [];
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && d[i + 1] < 235) px.push([d[i], d[i + 1], d[i + 2]]);
+  if (!px.length) return {rgb: [232, 163, 168], hex: '#e8a3a8'};
+  px.sort((a, b) => a[1] - b[1]); const sl = px.slice(0, Math.max(1, Math.round(px.length * 0.15))), m = [0, 1, 2].map(j => Math.round(sl.reduce((t, p) => t + p[j], 0) / sl.length));
+  return {rgb: m, hex: '#' + m.map(v => v.toString(16).padStart(2, '0')).join('')};
+}
+async function tintCanvas(src, color, scale) {
+  const im = await bgImage(src); if (!tint.ref) tint.ref = bgRef(im);
+  const W = Math.max(1, Math.round(im.naturalWidth * scale)), H = Math.max(1, Math.round(im.naturalHeight * scale));
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H);
+  const id = x.getImageData(0, 0, W, H), d = id.data, r = tint.ref.rgb, to = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  const span = 255 * 3 - (r[0] + r[1] + r[2]) || 1;
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue;
+    const t = Math.min(1.4, (255 * 3 - d[i] - d[i + 1] - d[i + 2]) / span); // 0 = 白, 1 = 元の線の色
+    for (let j = 0; j < 3; j++) d[i + j] = Math.max(0, Math.min(255, Math.round(255 - t * (255 - to[j])))); }
+  x.putImageData(id, 0, 0); return c;
+}
+function bgURL(src, color) { // 画面用（軽い）
+  const key = src + color; if (tint.url[key]) return tint.url[key];
+  if (!tint.busy[key]) { tint.busy[key] = 1; tintCanvas(src, color, 0.5).then(c => c.toBlob(b => { tint.url[key] = URL.createObjectURL(b); render(); }, 'image/png')); }
+  return null;
+}
+async function bgDefault() { if (!data) return; const e = data.elements.find(x => x.kind == 'background' && x.sprite); if (!e) return;
+  const im = await bgImage(M.assets + '/' + e.sprite.src); if (!tint.ref) tint.ref = bgRef(im); e.color = e.color || tint.ref.hex; }
+
+// ---------- 画面に描く ----------
+function draw() { render(); panel(); list(); links(); }
+function render() {
+  k = stage.clientWidth / 595.28;
+  stage.style.backgroundImage = `url(${M.assets}/${finalView ? 'preview' : 'base'}.jpg)`;
+  stage.classList.toggle('final', finalView);
+  stage.innerHTML = items().map((it, n) => {
+    const c = it.c, g = geo(it), z = it.a ? 600 + n : 500 - it.e.z;
+    const parts = g.parts.map(p => {
+      const box = `left:${p.x * k}px;top:${p.y * k}px;width:${p.w * k}px;`;
+      if (p.text) return `<div class="p tx" style="${box}">${p.text.map(l => `<div style="font-size:${l.size * k}px;color:${esc(l.color)};font-weight:${l.bold ? 700 : 500}">${esc(l.t)}</div>`).join('')}</div>`;
+      const ih = `height:${p.h * k}px;`;
+      if (p.mask) return `<div class="p mask" style="${box}${ih}background:${esc(p.mask)};-webkit-mask-image:url('${esc(p.img)}');mask-image:url('${esc(p.img)}')"></div>`;
+      const img = `<img src="${esc(p.img)}" alt="" style="left:0;top:0;width:${p.w * k}px;height:${p.h * k}px;transform:rotate(${p.rot}deg)">`;
+      if (p.clip) return `<div class="p clip" style="left:${p.clip.x * k}px;top:${p.clip.y * k}px;width:${p.clip.w * k}px;height:${p.clip.h * k}px"><img src="${esc(p.img)}" alt="" style="left:${(p.x - p.clip.x) * k}px;top:${(p.y - p.clip.y) * k}px;width:${p.w * k}px;height:${p.h * k}px;transform:rotate(${p.rot}deg)"></div>`;
+      return `<div class="p" style="${box}${ih}">${img.replace('left:0;top:0;', 'left:0;top:0;')}</div>`;
+    }).join('');
+    const cls = ['el', it.id == sel ? 'sel' : '', (M.changes[it.id] || it.a) ? 'chg' : '', c.hidden ? 'ghost' : '', it.e && it.e.kind == 'background' ? 'bg' : ''].join(' ');
+    return `<div class="${cls}" data-id="${esc(it.id)}" style="left:${(g.cx + (c.dx || 0)) * k}px;top:${(g.cy + (c.dy || 0)) * k}px;z-index:${z};transform:rotate(${c.rot || 0}deg) scale(${c.scale || 1})">${parts}</div>`;
+  }).join('');
+  const approx = Object.values(M.changes).some(c => c.paras);
+  $('#note').textContent = finalView ? `変更する前の元の見た目です（${data.built || ''}）。` :
+    approx && !realFont ? '書き換えた文字は丸ゴシック（元の書体に近い書体）で入ります。画面の見た目がそのまま PDF になります。'
+    : '画面の見た目がそのまま PDF になります。';
+}
+const name = it => it.a ? (it.a.name || '追加画像') : it.e.kind == 'text' ? (it.e.paras.map(p => p.t.trim()).find(Boolean) || '文字').slice(0, 18)
+  : it.e.kind == 'background' ? '背景の本' : it.e.kind == 'image' ?(M.changes[it.id]?.name || (it.e.file ? it.e.file.split('/').pop() : 'QRコードなど')) : '色の箱';
+const kindOf = it => it.a ? 'add' : it.e.kind;
+function list() {
+  const all = items().slice().reverse();
+  $('#els').innerHTML = all.map(it => `<button data-pick="${esc(it.id)}" class="${it.id == sel ? 'on' : ''}"><span class="tag">${KIND[kindOf(it)]}</span>${esc(name(it))}${it.c.hidden ? ' <span class="tag">非表示</span>' : ''}</button>`).join('');
+  const ch = all.filter(it => it.a || M.changes[it.id]);
+  $('#changes').innerHTML = ch.length ? ch.map(it => { const c = it.c;
+    const what = it.a ? '追加' : [c.color && '色', c.paras && '文字', (c.dx || c.dy) && '位置', c.scale && '大きさ', c.rot && '回転', c.src && '画像入替', c.hidden && '非表示'].filter(Boolean).join('・');
+    return `<button data-pick="${esc(it.id)}"><span class="tag">${KIND[kindOf(it)]}</span>${esc(name(it))} — ${what}${c.paras && !realFont ? ' <span class="tag warn">似た書体</span>' : ''}</button>`; }).join('')
+    : '<p class="hint">まだ変更はありません。</p>';
+  $('#askClaude').textContent = M.status == 'pending' ? '仕上げ待ち（Claude に頼んでください）' : 'Claude に仕上げを頼む';
+}
+function links() {
+  const a = [];
+  if (M.pdf) a.push(`<a href="/_blob/${esc(M.pdf.id)}" target="_blank" rel="noopener">いちばん新しいPDFを開く（${esc(M.pdf.at)}${M.pdf.by == 'claude' ? '・Claude が作成' : ''}）</a>`);
+  if (!M.pdf && window.__lastPdf) a.push(`<a href="${esc(window.__lastPdf)}" target="_blank" rel="noopener">さっき作ったPDFを開く</a>`);
+  const fp = filePdf(); if (fp && (assets || !/^\/_blob\//.test(fp))) a.push(`<a href="${esc(fp)}" target="_blank" rel="noopener">変更前の元のPDF（${esc(data.built || '')}）</a>`);
+  $('#pdfLinks').innerHTML = a.length ? a.join('') : '<p class="hint">まだありません。「PDFを作る」で作れます。</p>';
+}
+function swatches() {
+  const set = new Set(); data.elements.forEach(e => { if (e.color) set.add(e.color); (e.paras || []).forEach(p => p.color && set.add(p.color)); });
+  ['#ffffff', '#231815', '#c94f3d', '#e8a3a8', '#f6c64f', '#7b9ac9', '#5d8a5e', '#8a5a9e', '#4a6fa5'].forEach(c => set.add(c));
+  return [...set].slice(0, 20).map(c => `<button class="sw" style="background:${esc(c)}" data-sw="${esc(c)}" aria-label="色 ${esc(c)}"></button>`).join('');
+}
+function chooser(selected) {
+  const tab = (t, l) => `<button data-tab="${t}" class="${libTab == t ? 'on' : ''}">${l}</button>`;
+  let list = libTab == 'folder' ? data.library.map(l => ({name: l.name, src: M.assets + '/' + l.src, file: l.path}))
+    : libTab == 'found' ? M.found : M.uploads;
+  const up = `<span class="btn file">写真を選ぶ<input type="file" accept="image/*" id="upl"></span>`;
+  return `<div class="tabs">${tab('folder', '素材フォルダ')}${tab('found', 'Claude が探した画像')}${tab('uploads', 'アップロード')}</div>` +
+    (libTab == 'uploads' ? `<div class="row">${up}</div>` : '') +
+    (libTab == 'found' && !list.length ? '<p class="hint">Claude に「〇〇の表紙を探して」と頼むと、ここに並びます。</p>' : '') +
+    (libTab == 'uploads' && !assets ? '<p class="hint">写真はこの端末に保存されます。</p>' : '') +
+    `<div class="lib">${list.map((l, i) => `<button data-lib="${i}" class="${selected == l.src ? 'on' : ''}"><img src="${esc(l.src)}" alt="" loading="lazy">${esc((l.name || '').slice(0, 16))}</button>`).join('')}</div>`;
+}
+function panel() {
+  const p = $('#edit');
+  if (addMode) { p.innerHTML = `<h2>画像を追加</h2><p class="hint">選んだ画像を上段のまん中に置きます。そのあと動かしたり大きさを変えたりできます。</p>${chooser()}<div class="row"><button id="addCancel">やめる</button></div>`; return; }
+  const it = items().find(x => x.id == sel);
+  const bgEl = data.elements.find(x => x.kind == 'background' && x.sprite);
+  if (!it) { p.innerHTML = '<h2>要素を選んでください</h2><p class="hint">チラシの文字・色の箱・画像をタップすると、ここに編集項目が出ます。選んだ要素はドラッグで動かせます。</p>' +
+    (bgEl ? `<div class="row"><button data-pick="${esc(bgEl.id)}">背景の本の色を変える</button></div>` : ''); return; }
+  const c = it.c, kd = kindOf(it), e = it.e;
+  const color = c.color || (e && e.color) || '#231815';
+  let h = `<h2><span class="tag">${KIND[kd]}</span> ${esc(name(it))}</h2>`;
+  if (kd == 'background') { h += `<p class="hint">本の線の色を変えます（白いページは白のまま）。</p><div class="row"><input type="color" id="cp" value="${esc(color)}" aria-label="色を選ぶ"><input type="text" class="hex" id="hex" value="${esc(color)}" aria-label="色コード"></div><div class="row">${swatches()}</div>` +
+      `<div class="row"><button id="hide">${c.hidden ? '表示に戻す' : '非表示にする'}</button><button id="resetEl">元の色に戻す</button></div>`; p.innerHTML = h; return; }
+  if (kd == 'box' || kd == 'text') h += `<div class="row"><input type="color" id="cp" value="${esc(color)}" aria-label="色を選ぶ"><input type="text" class="hex" id="hex" value="${esc(color)}" aria-label="色コード"></div><div class="row">${swatches()}</div>`;
+  if (kd == 'text') h += `<p class="hint">1行ずつ書き換えられます。書き換えた行は仮の書体になり、清書で元の書体に戻ります。</p>` +
+    e.paras.map((q, i) => `<input type="text" data-para="${i}" value="${esc(c.paras && c.paras[i] != null ? c.paras[i] : q.t)}" aria-label="${i + 1}行目" style="margin:3px 0">`).join('');
+  h += `<div class="row"><div class="pad">
+    <span></span><button data-mv="0,-1" aria-label="上へ">↑</button><span></span>
+    <button data-mv="-1,0" aria-label="左へ">←</button><button id="step" aria-label="1回の移動幅">${step}pt</button><button data-mv="1,0" aria-label="右へ">→</button>
+    <span></span><button data-mv="0,1" aria-label="下へ">↓</button><span></span></div>
+    <div class="hint">ドラッグでも動かせます。<br>移動 ${Math.round(c.dx || 0)}, ${Math.round(c.dy || 0)} pt</div></div>
+    <div class="row"><label for="sc">大きさ</label><input type="range" id="sc" min="0.3" max="2.5" step="0.01" value="${c.scale || 1}"><span id="scv">${Math.round((c.scale || 1) * 100)}%</span></div>
+    <div class="row"><button data-rot="-5">⟲ 5°</button><button data-rot="-1">⟲ 1°</button><button data-rot="1">⟳ 1°</button><button data-rot="5">⟳ 5°</button><span class="hint">回転 ${c.rot || 0}°</span></div>`;
+  if (kd == 'image') h += `<h2 style="margin-top:12px">画像を入れ替える</h2>${chooser(c.src)}`;
+  h += `<div class="row">${kd == 'add' ? '<button id="delAdd">この画像を消す</button>' : `<button id="hide">${c.hidden ? '表示に戻す' : '非表示にする'}</button><button id="resetEl">元に戻す</button>`}</div>`;
+  p.innerHTML = h;
+}
+
+// ---------- 操作 ----------
+const snap = () => JSON.stringify({changes: M.changes, adds: M.adds});
+function push(key) { // 同じ欄への続けての入力（文字・色・大きさ）は 1 回分にまとめる
+  const now = Date.now();
+  if (key && lastPush.key == key && now - lastPush.t < 1500) { lastPush.t = now; return; }
+  lastPush = {key: key || null, t: now}; hist.push(snap()); if (hist.length > 100) hist.shift(); redo = [];
+}
+function restore(s) { const h = JSON.parse(s); M.changes = h.changes; M.adds = h.adds; if (sel && !items().some(x => x.id == sel)) sel = null; persist(); draw(); }
+function undo() { if (!hist.length) { flash('これ以上戻せません'); return; } redo.push(snap()); restore(hist.pop()); lastPush = {key: null, t: 0}; flash('戻しました'); }
+function redoIt() { if (!redo.length) { flash('やり直せる操作はありません'); return; } hist.push(snap()); restore(redo.pop()); lastPush = {key: null, t: 0}; flash('やり直しました'); }
+function flash(t) { $('#msg').textContent = t; }
+function update(fn, full, key) { push(key); fn(); clean(); persist(); render(); list(); if (full) panel(); }
+function setColor(v, live) { if (!/^#[0-9a-f]{6}$/i.test(v)) return; update(() => C(sel).color = v.toLowerCase(), false, live ? 'c:' + sel : null); if ($('#cp')) $('#cp').value = v; if ($('#hex')) $('#hex').value = v; }
+const target = () => { const a = M.adds.find(x => x.id == sel); return a || C(sel); };
+function ratioOf(src) { return new Promise(r => { const im = new Image(); im.onload = () => r(im.naturalWidth / im.naturalHeight || 1); im.onerror = () => r(1); im.src = src; }); }
+async function useImage(l) {
+  const ratio = await ratioOf(l.src);
+  if (addMode) { addMode = false; push(); const id = 'add:' + Date.now().toString(36);
+    M.adds.push({id, src: l.src, file: l.file || null, asset: l.id || null, name: l.name || '', cx: 297, cy: 210, w: 90, ratio}); sel = id; persist(); draw(); return; }
+  update(() => { const c = C(sel); c.src = l.src; c.ratio = ratio; c.name = l.name || ''; c.file = l.file || null; c.asset = l.id || null; }, true);
+}
+async function upload(file) {
+  const msg = $('#pmsg'); msg.textContent = '画像を準備中…';
+  try {
+    const bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+    const s = Math.min(1, 1600 / Math.max(bmp.naturalWidth, bmp.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.naturalWidth * s); cv.height = Math.round(bmp.naturalHeight * s);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    const png = /png|gif|webp/.test(file.type);
+    const blob = await new Promise(r => cv.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.88));
+    let l;
+    if (assets) { msg.textContent = 'アップロード中…'; const r = await assets.upload(blob, {type: png ? 'image/png' : 'image/jpeg'}); l = {name: file.name, src: '/_blob/' + r.id, id: r.id}; }
+    else { // 端末に保存：長い辺 1200px まで小さくする
+      const t = Math.min(1, 1200 / Math.max(cv.width, cv.height)), c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * t); c2.height = Math.round(cv.height * t);
+      c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
+      l = {name: file.name, src: c2.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85)}; }
+    M.uploads.push(l); msg.textContent = 'アップロードしました。';
+    await useImage(l);
+  } catch (e) { msg.textContent = 'アップロードできませんでした：' + (e.message || e.code || e); }
+}
+function toPanel() { // スマホ：選んだら、固定したチラシのすぐ下に編集欄を出す
+  if (!matchMedia('(max-width:860px)').matches) return;
+  const top = $('.stagewrap').getBoundingClientRect().bottom + 6, r = $('#edit').getBoundingClientRect();
+  if (Math.abs(r.top - top) > 4) window.scrollBy({top: r.top - top, behavior: 'smooth'});
+}
+stage.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest('.el'); if (!el || finalView) return;
+  if (el.dataset.id != sel) { sel = el.dataset.id; addMode = false; render(); panel(); list(); toPanel(); return; }
+  ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+  const t = target(), sx = ev.clientX, sy = ev.clientY, x0 = t.dx || 0, y0 = t.dy || 0, cx0 = t.cx, cy0 = t.cy; let moved = false;
+  const mv = e2 => { const dx = (e2.clientX - sx) / k, dy = (e2.clientY - sy) / k; if (!moved && Math.hypot(dx, dy) < 1) return;
+    if (!moved) { push(); moved = true; }
+    if (t.id) { t.cx = Math.round((cx0 + dx) * 2) / 2; t.cy = Math.round((cy0 + dy) * 2) / 2; }
+    else { t.dx = Math.round((x0 + dx) * 2) / 2; t.dy = Math.round((y0 + dy) * 2) / 2; }
+    const g = geo(items().find(x => x.id == sel)), c = t.id ? {} : t;
+    el.style.left = (g.cx + (c.dx || 0)) * k + 'px'; el.style.top = (g.cy + (c.dy || 0)) * k + 'px'; };
+  const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); if (moved) { clean(); persist(); draw(); } };
+  el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+});
+const nudge = (x, y) => update(() => { const t = target(); if (t.id) { t.cx += x * step; t.cy += y * step; } else { t.dx = (t.dx || 0) + x * step; t.dy = (t.dy || 0) + y * step; } }, true, 'mv:' + sel); // 続けて押した分は 1 回で戻せる
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.pick) { sel = b.dataset.pick; addMode = false; view(false); panel(); list();
+    const bg = data.elements.some(e => e.id == sel && e.kind == 'background'); if (matchMedia('(max-width:860px)').matches) toPanel(); else (bg ? $('#edit') : stage).scrollIntoView({block: 'nearest'}); }
+  else if (b.dataset.sw) setColor(b.dataset.sw);
+  else if (b.dataset.mv) { const [x, y] = b.dataset.mv.split(',').map(Number); nudge(x, y); }
+  else if (b.id == 'step') { step = step == 2 ? 0.5 : step == 0.5 ? 10 : 2; panel(); }
+  else if (b.dataset.rot) update(() => { const t = target(); t.rot = ((t.rot || 0) + Number(b.dataset.rot)) % 360; }, true);
+  else if (b.dataset.tab) { libTab = b.dataset.tab; panel(); }
+  else if (b.dataset.lib) { const l = libTab == 'folder' ? (x => ({name: x.name, src: M.assets + '/' + x.src, file: x.path}))(data.library[b.dataset.lib]) : (libTab == 'found' ? M.found : M.uploads)[b.dataset.lib]; useImage(l); }
+  else if (b.id == 'hide') update(() => { const c = C(sel); c.hidden = !c.hidden; }, true);
+  else if (b.id == 'resetEl') update(() => delete M.changes[sel], true);
+  else if (b.id == 'delAdd') { update(() => M.adds = M.adds.filter(a => a.id != sel)); sel = null; panel(); }
+  else if (b.id == 'addCancel') { addMode = false; panel(); }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id == 'cp') setColor(t.value, true);
+  else if (t.id == 'hex') setColor(t.value.trim(), true);
+  else if (t.id == 'sc') { update(() => target().scale = Number(t.value), false, 'sc:' + sel); $('#scv').textContent = Math.round(t.value * 100) + '%'; }
+  else if (t.dataset.para) { const e = data.elements.find(x => x.id == sel), i = Number(t.dataset.para);
+    update(() => { const c = C(sel); c.paras = c.paras || e.paras.map(() => null); c.paras[i] = t.value == e.paras[i].t ? null : t.value; }, false, 'p:' + sel + ':' + i); }
+});
+document.addEventListener('change', ev => { if (ev.target.id == 'upl' && ev.target.files[0]) upload(ev.target.files[0]); });
+
+// ---------- ショートカット ----------
+function pickNext(d) { // 要素を順番に選ぶ
+  const ids = items().slice().reverse().map(x => x.id); if (!ids.length) return;
+  const i = ids.indexOf(sel); sel = ids[(i + d + ids.length) % ids.length]; addMode = false; view(false); panel(); list();
+}
+function removeSel() {
+  if (!sel) return;
+  if (M.adds.some(a => a.id == sel)) { update(() => M.adds = M.adds.filter(a => a.id != sel)); sel = null; panel(); flash('追加画像を消しました（⌘Z で戻せます）'); }
+  else { update(() => { const c = C(sel); c.hidden = !c.hidden; }, true); flash(M.changes[sel]?.hidden ? '非表示にしました（もう一度押すと表示）' : '表示に戻しました'); }
+}
+document.addEventListener('keydown', ev => {
+  const mod = ev.metaKey || ev.ctrlKey, key = ev.key.toLowerCase(), typing = /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) && ev.target.type != 'range' && ev.target.type != 'color';
+  if ($('dialog[open]')) return;
+  // 戻す / やり直す（文字の入力中はブラウザの取り消しに任せる）
+  if (mod && key == 'z' && !typing) { ev.preventDefault(); ev.shiftKey ? redoIt() : undo(); return; }
+  if (mod && key == 'y' && !typing) { ev.preventDefault(); redoIt(); return; }
+  if (mod && key == 'p') { ev.preventDefault(); $('#makePdf').click(); return; }
+  if (mod && key == 's') { ev.preventDefault(); persist(); return; }
+  if (typing || mod) return;
+  if (ev.key == 'Escape') { if (addMode) { addMode = false; panel(); } else if (sel) { sel = null; render(); panel(); list(); } return; }
+  if (ev.key == '?' || (ev.code == 'Slash' && ev.shiftKey)) { ev.preventDefault(); $('#dlgKeys').showModal(); return; }
+  if (key == 'v') { view(!finalView); return; }
+  if (ev.key == ']' || ev.key == '[') { ev.preventDefault(); pickNext(ev.key == ']' ? 1 : -1); return; }
+  if (!sel) return;
+  const m = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[ev.key];
+  if (m) { ev.preventDefault(); const s = step; step = ev.shiftKey ? 10 : ev.altKey ? 0.5 : s; nudge(...m); step = s; return; }
+  if (ev.key == 'Delete' || ev.key == 'Backspace') { ev.preventDefault(); removeSel(); return; }
+  if (ev.key == '+' || ev.key == '=' || ev.key == '-') { ev.preventDefault(); const d = (ev.key == '-' ? -1 : 1) * (ev.shiftKey && ev.key != '+' ? 0.01 : 0.05);
+    update(() => { const t = target(); t.scale = Math.max(0.2, Math.min(3, Math.round(((t.scale || 1) + d) * 100) / 100)); }, true, 'sc:' + sel); return; }
+  if (key == 'r') { ev.preventDefault(); update(() => { const t = target(); t.rot = ((t.rot || 0) + (ev.shiftKey ? -1 : 1) * (ev.altKey ? 1 : 5)) % 360; }, true); return; }
+});
+function view(f) { finalView = f; $('#vFinal').classList.toggle('on', f); $('#vEdit').classList.toggle('on', !f); render(); }
+$('#vEdit').onclick = () => view(false);
+$('#vFinal').onclick = () => view(true);
+$('#undo').onclick = undo;
+$('#redo').onclick = redoIt;
+$('#keys').onclick = () => $('#dlgKeys').showModal();
+$('#resetAll').onclick = () => { if (!Object.keys(M.changes).length && !M.adds.length) return; push(); M.changes = {}; M.adds = []; persist(); draw(); $('#msg').textContent = '全部元に戻しました（「戻す」で取り消せます）。'; };
+$('#addImg').onclick = () => { addMode = true; sel = null; view(false); panel(); $('#edit').scrollIntoView({block: 'nearest'}); };
+$('#bkOut').onclick = () => { const b = new Blob([JSON.stringify(M)], {type: 'application/json'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = `ご案内_${M.key}_編集.json`; document.body.appendChild(a); a.click(); a.remove(); };
+document.addEventListener('change', async ev => { if (ev.target.id != 'bkIn' || !ev.target.files[0]) return;
+  try { const d = JSON.parse(await ev.target.files[0].text()); if (!d.key || !d.changes) throw new Error('ご案内の編集ファイルではありません');
+    push(); const meta = months.find(m => m.key == d.key) || {key: d.key, label: d.label, layer: d.layer, assets: d.assets};
+    if (!months.some(m => m.key == d.key)) { months.push(meta); months.sort((a, b) => a.key < b.key ? -1 : 1); fillMonths(); }
+    localStorage.setItem('bunko-m-' + d.key, JSON.stringify(d)); $('#month').value = d.key; await loadMonth(d.key); $('#msg').textContent = '読み込みました。';
+  } catch (e) { $('#msg').textContent = '読み込めませんでした：' + e.message; } ev.target.value = ''; });
+$('#askClaude').onclick = () => { M.status = 'pending'; persist(); list(); $('#msg').textContent = 'Claude に「ご案内のPDFを作って」と送ってください。'; };
+$('#month').onchange = e => loadMonth(e.target.value);
+$('#newMonth').onclick = () => { const d = new Date(); d.setMonth(d.getMonth() + 1); $('#nmKey').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); $('#dlgMonth').showModal(); };
+$('#fMonth').onsubmit = async ev => {
+  if (ev.submitter && ev.submitter.value != 'ok') return;
+  const key = $('#nmKey').value; if (!key) return;
+  if (months.some(m => m.key == key)) { await loadMonth(key); $('#month').value = key; return; }
+  const [y, mo] = key.split('-').map(Number), meta = {key, label: `${y}年${mo}月`, layer: `${mo}月`, assets: M.assets};
+  const copy = JSON.parse(JSON.stringify({...M, ...meta, status: 'new', pdf: null, rev: null, from: M.key}));
+  months.push(meta); fillMonths(); $('#month').value = key;
+  M = copy; data = data; hist = []; sel = null; persist(); draw();
+  $('#msg').textContent = `${meta.label} を作りました。日付や絵本を書き換えてください。`;
+};
+function fillMonths() { $('#month').innerHTML = months.map(m => `<option value="${esc(m.key)}">${esc(m.label)}</option>`).join(''); }
+
+// ---------- PDF（この画面で作る：A4・上下2面・300dpi） ----------
+const loadImg = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('画像を読めません: ' + src)); im.src = src; });
+async function compose() {
+  if (!realFont) { await document.fonts.load(`500 20px "Zen Maru Gothic"`); await document.fonts.load(`700 20px "Zen Maru Gothic"`); }
+  const W = Math.round(595.28 * PT), H = Math.round(420.94 * PT), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  const base = await loadImg(M.assets + '/base.jpg');
+  x.drawImage(base, 0, 0, base.naturalWidth, base.naturalHeight / 2, 0, 0, W, H);
+  for (const it of items()) {
+    const c = it.c; if (c.hidden) continue;
+    const g = geo(it);
+    x.save(); x.translate((g.cx + (c.dx || 0)) * PT, (g.cy + (c.dy || 0)) * PT); x.rotate((c.rot || 0) * Math.PI / 180); x.scale(c.scale || 1, c.scale || 1);
+    for (const p of g.parts) {
+      x.save();
+      if (p.clip) { x.beginPath(); x.rect(p.clip.x * PT, p.clip.y * PT, p.clip.w * PT, p.clip.h * PT); x.clip(); }
+      if (p.text) {
+        x.textBaseline = 'top'; let y = p.y * PT;
+        for (const l of p.text) { x.font = `${l.bold ? 700 : 500} ${l.size * PT}px ${FONT}`; x.fillStyle = l.color; x.fillText(l.t, p.x * PT, y + l.size * PT * 0.21); y += l.size * 1.42 * PT; }
+      } else {
+        const im = p.tint ? await tintCanvas(p.src, p.tint, 1) : await loadImg(p.img), w = p.w * PT, h = p.h * PT;
+        let src = im;
+        if (p.mask) { const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(w)); o.height = Math.max(1, Math.round(h)); const ox = o.getContext('2d');
+          ox.drawImage(im, 0, 0, o.width, o.height); ox.globalCompositeOperation = 'source-in'; ox.fillStyle = p.mask; ox.fillRect(0, 0, o.width, o.height); src = o; }
+        x.translate((p.x + p.w / 2) * PT, (p.y + p.h / 2) * PT); x.rotate(p.rot * Math.PI / 180);
+        x.drawImage(src, -w / 2, -h / 2, w, h);
+      }
+      x.restore();
+    }
+    x.restore();
+  }
+  return cv;
+}
+$('#makePdf').onclick = async () => {
+  const b = $('#makePdf'), msg = $('#pmsg'); b.disabled = true; msg.textContent = 'PDFを作っています…';
+  try {
+    if (!window.jspdf) throw new Error('PDFの部品を読み込めませんでした。通信を確認してもう一度押してください。');
+    const cv = await compose(), jpg = cv.toDataURL('image/jpeg', 0.9);
+    const doc = new jspdf.jsPDF({unit: 'pt', format: 'a4', compress: true});
+    doc.addImage(jpg, 'JPEG', 0, 0, 595.28, 420.94); doc.addImage(jpg, 'JPEG', 0, 420.94, 595.28, 420.94);
+    doc.setProperties({title: `天良文庫 ご案内 ${M.label}`});
+    pdfBlob = doc.output('blob');
+    const fname = `天良文庫_ご案内_${M.key}.pdf`;
+    let saved = false;
+    if (LOCAL) { const r = await fetch('/_save?key=' + encodeURIComponent(M.key), {method: 'POST', body: pdfBlob}); window.__pdfSaved = r.ok ? await r.text() : 'ERR ' + r.status; }
+    if (assets) { msg.textContent = 'PDFを保存しています…'; try { const r = await assets.upload(pdfBlob, {type: 'application/pdf'}); M.pdf = {id: r.id, at: new Date().toLocaleString('ja-JP')}; persist(); links(); saved = true; } catch (e) { msg.textContent = 'ページへの保存に失敗：' + (e.message || e.code); } }
+    msg.innerHTML = 'できました。' + (downloads ? ' <button id="dl">端末に保存</button>' : '');
+    const save = async () => { try { await downloads.save({filename: fname, data: pdfBlob}); } catch (e) { if (e.code != 'declined') $('#pmsg').textContent = '保存できませんでした：' + (e.message || e.code); } };
+    if (downloads) $('#dl').onclick = save;
+    // 印刷へ進む画面
+    const open = saved ? '/_blob/' + M.pdf.id : URL.createObjectURL(pdfBlob);
+    const pfile = new File([pdfBlob], fname, {type: 'application/pdf'});
+    const canShare = !assets && navigator.canShare && navigator.canShare({files: [pfile]});
+    const btn = 'class="btn big pri" style="background:var(--acc);color:#fff;border-color:var(--acc)"';
+    $('#pdfAct').innerHTML = (canShare ? `<button type="button" ${btn} id="shr">印刷・共有する</button>` : '') +
+      `<a ${canShare ? 'class="btn big"' : btn} href="${esc(open)}" target="_blank" rel="noopener">PDFを開く${canShare ? '' : '（印刷）'}</a>` +
+      (downloads ? '<button type="button" class="big" id="dl2">ファイルに保存（プリンターのアプリで印刷するとき）</button>'
+        : `<a class="btn big" href="${esc(open)}" download="${esc(fname)}">ファイルに保存</a>`);
+    if (canShare) $('#shr').onclick = async () => { try { await navigator.share({files: [pfile], title: fname}); } catch (e) { if (e.name != 'AbortError') $('#pmsg').textContent = '共有できませんでした：' + e.message; } };
+    if (downloads) $('#dl2').onclick = save;
+    if (!assets) { M.pdf = null; window.__lastPdf = open; links(); }
+    $('#pdfSteps').innerHTML = canShare ? '<li>「印刷・共有する」を押す</li><li>出てきた一覧から「プリント」を選ぶ（Android は「印刷」）</li><li>プリンターを選んで送る</li>'
+      : '<li>「PDFを開く」を押す</li><li>開いた画面の共有ボタン（iPhone は □に↑、Android は ︙ メニュー）を押す</li><li>「プリント」を選んで、プリンターに送る</li>';
+    if (!new URLSearchParams(location.search).has('make')) $('#dlgPdf').showModal();
+  } catch (e) { msg.textContent = 'PDFを作れませんでした：' + (e.message || e); }
+  b.disabled = false;
+};
+
+new ResizeObserver(() => data && render()).observe(stage);
+new ResizeObserver(() => document.documentElement.style.setProperty('--barh', $('.bar').offsetHeight + 'px')).observe($('.bar'));
+(async () => {
+  months = await (await fetch('months.json', {cache: 'no-store'})).json();
+  if (window.claude) {
+    try { db = await claude.use('db'); } catch (e) { db = null; }
+    try { assets = await claude.use('assets'); } catch (e) { assets = null; }
+    try { downloads = await claude.use('downloads'); } catch (e) { downloads = null; }
+    if (db) try { const q = await db.collection('months').get(); q.docs.forEach(s => { const d = s.data(); if (d.key && !months.some(m => m.key == d.key)) months.push({key: d.key, label: d.label, layer: d.layer, assets: d.assets}); }); } catch (e) {}
+  }
+  if (!db) for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^bunko-m-\d{4}-\d{2}$/.test(k)) continue;
+    try { const d = JSON.parse(localStorage.getItem(k)); if (d.key && !months.some(m => m.key == d.key)) months.push({key: d.key, label: d.label, layer: d.layer, assets: d.assets}); } catch (e) {} }
+  months.sort((a, b) => a.key < b.key ? -1 : 1); fillMonths();
+  if (!window.claude && !LOCAL) { $('#bkRow').hidden = false; $('#bkHint').hidden = false; $('#askClaude').hidden = true; }
+  const want = new URLSearchParams(location.search).get('month'), last = months.some(m => m.key == want) ? want : months[months.length - 1].key; $('#month').value = last;
+  await loadMonth(last);
+  if (LOCAL && new URLSearchParams(location.search).has('make')) { await new Promise(r => setTimeout(r, 300)); $('#makePdf').click(); }
+})();
+}
+</script>
+</body>
+</html>
